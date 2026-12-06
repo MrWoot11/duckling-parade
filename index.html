@@ -45,6 +45,10 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;touch-actio
 .stats strong{display:block;font-size:28px}
 .stats span{font-size:13px;font-weight:500}
 .best{font-size:15px;opacity:.75}
+.voices{display:flex;gap:8px;justify-content:center;align-items:center;margin:0 0 16px;font-weight:500}
+.voices button{font:600 16px Fredoka,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid #123b4533;background:#fff;color:var(--ink);cursor:pointer}
+.voices button[aria-pressed=true]{background:var(--sun);border-color:#e0b400}
+.voices button:focus-visible{outline:3px solid #ff9a1f;outline-offset:2px}
 .credit{font-size:13px;opacity:.6;margin-top:12px}.credit a{color:inherit}
 @media(max-width:600px){.pill{font-size:17px;padding:5px 12px}.pill small{display:none}}
 </style>
@@ -79,6 +83,7 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;touch-actio
       <li><b>4</b>Dark shadow in the water? A pike is coming — dodge it or your line scatters.</li>
       <li><b>5</b>Hawk circling overhead? When the red target appears, swim Mama Duck onto it to shoo the hawk away — or it swoops in and snatches a duckling.</li>
     </ul>
+    <div class="voices" role="group" aria-label="Duck voices"><span>Duck voices</span><button id="vCute" data-v="cute">Cute</button><button id="vReal" data-v="real">Real</button></div>
     <button class="play" id="go">Play</button>
     <p class="best" id="best1"></p>
     <p class="credit">Duck sounds: “Mudchute duck” recordings by Secretlondon, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>, via <a href="https://commons.wikimedia.org/wiki/File:Mudchute_duck_2.ogg">Wikimedia Commons</a> (trimmed and pitched).</p>
@@ -126,9 +131,27 @@ function samp(seg,rate,vol,delay){
   src.connect(g);g.connect(ac.destination);src.start(t,seg[0],seg[1]-seg[0]+.01);return true}
 const pick=()=>QS[Math.floor(Math.random()*QS.length)];
 /* Mama: real quacks at natural pitch. Ducklings: the same voices sped up into small, squeaky quacks. */
-const mamaQ=(d,v)=>samp(pick(),rnd(.94,1.06),v||.9,d)||qk(400,.4,.18,d);
-const bigQ=(d,r)=>samp(QBIG,r||1,.85,d)||qk(380,.5,.35,d);
-const babyQ=(v,d)=>samp(pick(),rnd(1.6,1.95),v,d)||qk(rnd(720,860),v*.6,.11,d);
+/* "Cute" voices: a round cartoon "wak!" for Mama (soft square + triangle through a w-a formant sweep, no buzz)
+   and duckling peeps (falling whistles around 3 kHz, like real ducklings). */
+function wak(f,vol,dur,delay){
+  if(!ac||muted)return;const t=ac.currentTime+(delay||0),k=f/400,o1=ac.createOscillator(),o2=ac.createOscillator(),bp=ac.createBiquadFilter(),lp=ac.createBiquadFilter(),body=ac.createGain(),g=ac.createGain();
+  o1.type='square';o2.type='triangle';
+  for(const o of [o1,o2]){o.frequency.setValueAtTime(f*.86,t);o.frequency.linearRampToValueAtTime(f*1.08,t+.03);o.frequency.exponentialRampToValueAtTime(f*.78,t+dur)}
+  o2.detune.value=8;bp.type='bandpass';bp.Q.value=3.5;bp.frequency.setValueAtTime(550*k,t);bp.frequency.linearRampToValueAtTime(1450*k,t+.045);bp.frequency.exponentialRampToValueAtTime(950*k,t+dur);
+  lp.type='lowpass';lp.frequency.value=2600*k;body.gain.value=.35;
+  o1.connect(bp);o2.connect(bp);o2.connect(body);bp.connect(lp);body.connect(lp);lp.connect(g);g.connect(ac.destination);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.setValueAtTime(vol,t+dur*.6);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  for(const o of [o1,o2]){o.start(t);o.stop(t+dur+.03)}}
+function peepS(vol,delay){
+  if(!ac||muted)return;const t=ac.currentTime+(delay||0),f=rnd(2700,3300),o=ac.createOscillator(),h=ac.createOscillator(),hg=ac.createGain(),g=ac.createGain();
+  for(const [x,m] of [[o,1],[h,2]]){x.type='sine';x.frequency.setValueAtTime(f*.9*m,t);x.frequency.linearRampToValueAtTime(f*1.04*m,t+.02);x.frequency.exponentialRampToValueAtTime(f*.7*m,t+.11)}
+  hg.gain.value=.12;h.connect(hg);hg.connect(g);o.connect(g);g.connect(ac.destination);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.12);
+  for(const x of [o,h]){x.start(t);x.stop(t+.14)}}
+let voice='cute';try{voice=localStorage.getItem('duckParadeVoice')||'cute'}catch(e){}
+const mamaQ=(d,v)=>voice==='real'?(samp(pick(),rnd(.94,1.06),v||.9,d)||qk(400,.4,.18,d)):wak(rnd(390,430),(v||.9)*.4,.16,d);
+const bigQ=(d,r)=>voice==='real'?(samp(QBIG,r||1,.85,d)||qk(380,.5,.35,d)):(wak(410*(r||1),.38,.13,d),wak(375*(r||1),.34,.24,(d||0)+.15));
+const babyQ=(v,d)=>{if(voice==='real')return samp(pick(),rnd(1.6,1.95),v,d)||qk(rnd(720,860),v*.6,.11,d);peepS(v*.22,d);if(Math.random()<.5)peepS(v*.18,(d||0)+rnd(.13,.17))};
 function tone(type,f1,f2,dur,vol,filt){
   if(!ac||muted)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
   o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);
@@ -364,7 +387,11 @@ function start(){audio();resize();reset();hud();state='play';for(const id of ['s
 function endGame(){state='over';ptr.down=false;const nb=score>best;if(nb){best=score;try{localStorage.setItem('duckParadeBest',best)}catch(e){}}
   $('endT').textContent=nb&&score>0?'New best!':'Time’s up!';$('eS').textContent=score;$('eD').textContent=home;$('eL').textContent=longest;bestLine();$('end').hidden=false;hud()}
 function pause(on){if(state==='play'&&on){state='pause';$('paused').hidden=false}else if(state==='pause'&&!on){state='play';$('paused').hidden=true;last=performance.now()}}
-$('go').onclick=start;$('again').onclick=start;$('resume').onclick=()=>pause(false);
+$('go').onclick=start;
+function voiceUI(){for(const b of document.querySelectorAll('.voices button'))b.setAttribute('aria-pressed',b.dataset.v===voice)}
+for(const b of document.querySelectorAll('.voices button'))b.onclick=()=>{voice=b.dataset.v;try{localStorage.setItem('duckParadeVoice',voice)}catch(e){}voiceUI();audio();
+  setTimeout(()=>{mamaQ(0);babyQ(.75,.3);babyQ(.6,.6)},voice==='real'&&!sprite?250:0)};
+voiceUI();$('again').onclick=start;$('resume').onclick=()=>pause(false);
 $('pause').onclick=()=>pause(state==='play');
 function muteUI(){$('wave').style.display=muted?'none':'';$('mute').setAttribute('aria-pressed',muted)}
 $('mute').onclick=()=>{muted=!muted;try{localStorage.setItem('duckParadeMute',muted?'1':'0')}catch(e){}muteUI();audio()};
