@@ -78,7 +78,7 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;touch-actio
     <ul class="how">
       <li><b>1</b>Drag anywhere to steer Mama Duck around the pond.</li>
       <li><b>2</b>Swim into lost ducklings — they join your parade.</li>
-      <li><b>3</b>Lead them to the nest. Bigger parades score far more, and add time.</li>
+      <li><b>3</b>Lead them to the nest. Bigger parades score far more, and every duckling home adds 1 second.</li>
       <li><b>4</b>Dark shadow in the water? A pike is coming — dodge it or your line scatters.</li>
       <li><b>5</b>Hawk circling overhead? When the red target appears, swim Mama Duck onto it to shoo the hawk away — or it swoops in and snatches a duckling.</li>
       <li><b>6</b>Logs and turtles drift in as you play — more and more of them. Steer around them!</li>
@@ -262,7 +262,7 @@ function update(dt){
   if(spawnT<=0&&lost.length+chain.length<want){spawnLost();spawnT=1.2}
   // deliver
   if(chain.length&&hyp(mama.x-nest.x,mama.y-nest.y)<nest.r*1.05){
-    const n=chain.length,g=chain.filter(d=>d.gold).length,pts=5*n*(n+1)+g*50,bonus=Math.round(n*1.5+g*3);
+    const n=chain.length,g=chain.filter(d=>d.gold).length,pts=5*n*(n+1)+g*50,bonus=n;
     score+=pts;time+=bonus;home+=n;homing.push(...chain.map(d=>({...d,t:0})));chain.length=0;
     pop(nest.x+20*S,nest.y-nest.r-10*S,'+'+pts,'#fff');pop(nest.x+20*S,nest.y-nest.r+22*S,'+'+bonus+'s','#ffd83b');
     bigQ(0);chorus(n);chime(n);if(n>=5)drops(nest.x,nest.y,24,'#ffd83b')}
