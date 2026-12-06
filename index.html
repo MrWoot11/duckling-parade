@@ -363,8 +363,13 @@ function block(e,er){let res=null;
     if(d<min){const nx=dx/d,ny=dy/d;e.x=cx+nx*min;e.y=cy+ny*min;res={nx,ny}}}
   return res}
 let lastSec=99;
-const tick=hi=>{if(!ac||muted)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=hi?1320:880;
-  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(hi?.28:.2,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+(hi?.16:.1));o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.18)};
+/* gentle countdown "plink": a soft marimba-like note (sine body + quiet 4th partial, soft attack, gentle fade).
+   10..4 play C5; the last three play E5 a touch longer, so it's noticeable without being alarming. */
+const tick=hi=>{if(!ac||muted)return;const t=ac.currentTime,f=hi?659.25:523.25,dur=hi?.55:.4,g=ac.createGain(),lp=ac.createBiquadFilter();
+  lp.type='lowpass';lp.frequency.value=2400;g.connect(lp);lp.connect(ac.destination);
+  for(const [m,v,d] of [[1,1,dur],[4,.18,dur*.3]]){const o=ac.createOscillator(),og=ac.createGain();o.type='sine';o.frequency.value=f*m;
+    og.gain.setValueAtTime(.0001,t);og.gain.exponentialRampToValueAtTime(v,t+.012);og.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(og);og.connect(g);o.start(t);o.stop(t+d+.02)}
+  g.gain.value=.13};
 const bonk=()=>{if(!ac||muted)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(90,t+.12);
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.3,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.15);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.17)};
 function drawObs(o,t){
