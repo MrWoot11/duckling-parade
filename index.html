@@ -33,8 +33,24 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;touch-actio
 .ib{width:48px;height:48px;border:0;border-radius:50%;background:#fffaf0e6;box-shadow:0 3px 0 #0b4a5a55;display:grid;place-items:center;cursor:pointer;color:var(--ink)}
 .ib:focus-visible,.play:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .ib svg{width:24px;height:24px}
-.ov{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:#0b3d4a8c;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.ov{position:fixed;inset:0;display:grid;place-items:center;padding:20px;overflow-y:auto;background:#0b3d4a8c;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 .ov[hidden]{display:none}
+.hsf{background:#fff3c4;border-radius:18px;padding:14px;margin:0 0 16px}
+.hsf p{margin:0 0 10px;font-weight:700}
+.hsf form{display:flex;gap:10px;justify-content:center}
+.hsf input{font:700 30px Fredoka,system-ui,sans-serif;width:5.2em;text-align:center;letter-spacing:.25em;text-transform:uppercase;border:3px solid #e0b400;border-radius:14px;padding:4px 0 4px .25em;background:#fff;color:var(--ink);min-height:56px}
+.hsf input:focus{outline:3px solid #ff9a1f;outline-offset:2px}
+.hsf button{font:700 20px Fredoka,system-ui,sans-serif;background:#1f7f99;color:#fff;border:0;border-radius:14px;padding:0 22px;min-height:56px;cursor:pointer}
+.hs{margin:0 0 18px;text-align:left}
+.hs h2{font-size:20px;margin:0 0 6px;text-align:center}
+.hs ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}
+.hs li{display:flex;gap:8px;align-items:baseline;padding:4px 10px;border-radius:10px;font-weight:500;font-size:17px}
+.hs li b{width:1.6em;opacity:.55;font-weight:500}
+.hs li span{flex:1;font-weight:700;letter-spacing:.08em}
+.hs li em{font-style:normal;font-variant-numeric:tabular-nums}
+.hs li.me{background:var(--sun)}
+.hs .none{text-align:center;opacity:.6;margin:0}
+@media(max-width:600px){.hs ol{grid-template-columns:minmax(0,1fr)}}
 .card{background:#fffaf0;border-radius:28px;padding:clamp(22px,4vw,40px);max-width:520px;width:100%;text-align:center;box-shadow:0 10px 0 #0b4a5a66}
 .card h1{font-size:clamp(36px,6vw,52px);line-height:1.05;margin:4px 0 8px;text-wrap:balance}
 .card p{font-size:17px;line-height:1.45;margin:8px 0;font-weight:500}
@@ -57,7 +73,7 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;touch-actio
 <div class="hud">
   <div class="pills">
     <div class="pill"><small>Score</small><span id="sc">0</span></div>
-    <div class="pill time" id="tp"><small>Time</small><span id="tm">30</span></div>
+    <div class="pill time" id="tp"><small>Time</small><span id="tm">60</span></div>
     <div class="pill"><small>In tow</small><span id="tw">0</span></div>
   </div>
   <div class="btns">
@@ -96,6 +112,11 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;touch-actio
       <div><strong id="eD">0</strong><span>ducklings home</span></div>
       <div><strong id="eL">0</strong><span>longest parade</span></div>
     </div>
+    <div class="hsf" id="hsf" hidden>
+      <p>New high score! Type your initials:</p>
+      <form id="hsForm" autocomplete="off"><input id="ini" maxlength="3" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Your initials" placeholder="AAA"><button type="submit">Save</button></form>
+    </div>
+    <div class="hs"><h2>Top ducks</h2><ol id="hsList"></ol></div>
     <button class="play" id="again">Play again</button>
     <p class="best" id="best2"></p>
   </div>
@@ -112,6 +133,9 @@ const bg=document.createElement('canvas'),bx=bg.getContext('2d');
 let W=0,H=0,DPR=1,S=1,M=30,nest={x:0,y:0,r:60};
 const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),hyp=Math.hypot;
 let best=0;try{best=+localStorage.getItem('duckParadeBest')||0}catch(e){}
+/* high score list: top 10 {n: initials, s: score}, kept on this device */
+let hs=[],lastIni='';try{hs=JSON.parse(localStorage.getItem('duckParadeScores')||'[]');if(!Array.isArray(hs))hs=[];lastIni=localStorage.getItem('duckParadeInitials')||''}catch(e){hs=[]}
+hs=hs.filter(h=>h&&typeof h.s==='number'&&typeof h.n==='string').slice(0,10);if(hs.length)best=Math.max(best,hs[0].s);
 
 /* ---------- audio ---------- */
 let ac=null,muted=false;
@@ -190,11 +214,11 @@ function paintBg(){
 addEventListener('resize',()=>{resize();clampAll()});
 
 /* ---------- state ---------- */
-let state='menu',score=0,time=30,elapsed=0,home=0,longest=0,pikeT=3,breadT=8,spawnT=0,stun=0,boost=0,hawkT=14,chatT=2,obsT=0,bumpT=0;
+let state='menu',score=0,time=60,elapsed=0,home=0,longest=0,pikeT=3,breadT=8,spawnT=0,stun=0,boost=0,hawkT=14,chatT=2,obsT=0,bumpT=0;
 const mama={x:0,y:0,vx:0,vy:0,a:0},chain=[],lost=[],homing=[],pikes=[],hawks=[],obs=[],breads=[],fx=[],rip=[];
 const ptr={down:false,x:0,y:0};
 function reset(){
-  score=0;time=30;elapsed=0;home=0;longest=0;pikeT=4;breadT=10;spawnT=0;stun=0;boost=0;hawkT=14;chatT=2;obsT=0;bumpT=0;
+  score=0;time=60;elapsed=0;home=0;longest=0;pikeT=4;breadT=10;spawnT=0;stun=0;boost=0;hawkT=14;chatT=2;obsT=0;bumpT=0;
   Object.assign(mama,{x:W/2,y:H/2,vx:0,vy:0,a:-Math.PI/2});
   for(const a of [chain,lost,homing,pikes,hawks,obs,breads,fx,rip])a.length=0;
   for(let i=0;i<6;i++)spawnLost()}
@@ -417,16 +441,31 @@ const sc=$('sc'),tm=$('tm'),tw=$('tw'),tp=$('tp');
 function hud(){sc.textContent=score;tm.textContent=Math.ceil(time);tw.textContent=chain.length;tp.classList.toggle('low',time<10)}
 function bestLine(){const s=best?'Best score: '+best:'';$('best1').textContent=s;$('best2').textContent=s}
 function start(){audio();resize();reset();hud();state='play';for(const id of ['start','end','paused'])$(id).hidden=true;quack()}
+let pending=false,mine=-1;
+const qualifies=sc=>sc>0&&(hs.length<10||sc>hs[hs.length-1].s);
+const cleanIni=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,3);
+function renderHS(){const ol=$('hsList');ol.textContent='';
+  if(!hs.length){const p=document.createElement('p');p.className='none';p.textContent='No scores yet — be the first!';ol.appendChild(p);return}
+  hs.forEach((h,i)=>{const li=document.createElement('li');if(i===mine)li.className='me';
+    for(const [tag,txt] of [['b',(i+1)+'.'],['span',h.n],['em',h.s]]){const el=document.createElement(tag);el.textContent=txt;li.appendChild(el)}ol.appendChild(li)})}
+function saveHS(){if(!pending)return;const n=cleanIni($('ini').value)||'???';pending=false;
+  const e={n,s:score};hs.push(e);hs.sort((a,b)=>b.s-a.s);hs=hs.slice(0,10);mine=hs.indexOf(e);lastIni=n==='???'?lastIni:n;
+  try{localStorage.setItem('duckParadeScores',JSON.stringify(hs));localStorage.setItem('duckParadeInitials',lastIni)}catch(_){}
+  $('hsf').hidden=true;$('ini').blur();renderHS();chime(4)}
+$('ini').addEventListener('input',e=>{const v=cleanIni(e.target.value);if(v!==e.target.value)e.target.value=v});
+$('hsForm').addEventListener('submit',e=>{e.preventDefault();saveHS();$('again').focus()});
 function endGame(){state='over';ptr.down=false;const nb=score>best;if(nb){best=score;try{localStorage.setItem('duckParadeBest',best)}catch(e){}}
-  $('endT').textContent=nb&&score>0?'New best!':'Time’s up!';$('eS').textContent=score;$('eD').textContent=home;$('eL').textContent=longest;bestLine();$('end').hidden=false;hud()}
+  $('endT').textContent=nb&&score>0?'New best!':'Time’s up!';$('eS').textContent=score;$('eD').textContent=home;$('eL').textContent=longest;bestLine();
+  mine=-1;pending=qualifies(score);$('hsf').hidden=!pending;$('ini').value=lastIni;renderHS();$('end').hidden=false;hud();
+  if(pending)setTimeout(()=>{try{$('ini').focus();$('ini').select()}catch(e){}},350)}
 function pause(on){if(state==='play'&&on){state='pause';$('paused').hidden=false}else if(state==='pause'&&!on){state='play';$('paused').hidden=true;last=performance.now()}}
 $('go').onclick=start;
-$('again').onclick=start;$('resume').onclick=()=>pause(false);
+$('again').onclick=()=>{if(pending&&cleanIni($('ini').value))saveHS();pending=false;start()};$('resume').onclick=()=>pause(false);
 $('pause').onclick=()=>pause(state==='play');
 function muteUI(){$('wave').style.display=muted?'none':'';$('mute').setAttribute('aria-pressed',muted)}
 $('mute').onclick=()=>{muted=!muted;try{localStorage.setItem('duckParadeMute',muted?'1':'0')}catch(e){}muteUI();audio()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true)});
-addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='p')pause(state==='play');if((e.key==='Enter'||e.key===' ')&&state!=='play'&&state!=='pause'){e.preventDefault();start()}});
+addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;if(e.key==='Escape'||e.key==='p')pause(state==='play');if((e.key==='Enter'||e.key===' ')&&state!=='play'&&state!=='pause'){e.preventDefault();start()}});
 
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(state==='play')update(dt);

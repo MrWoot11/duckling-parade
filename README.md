@@ -12,7 +12,7 @@ gather lost ducklings into a parade, and lead them home to the nest.
 5. **Hawk:** a hawk circles and puts a red target on a duckling, then dives. Swim Mama onto the target to shoo it away (+25), or it snatches the duckling.
 6. Golden ducklings are worth 50 bonus points; bread gives Mama a speed boost.
 
-Each round starts at 30 seconds. Best score is saved in the browser.
+Each round starts at 60 seconds. The top 10 scores, with initials, are saved on the device.
 
 ## Running it
 
