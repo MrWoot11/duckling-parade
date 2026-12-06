@@ -218,7 +218,7 @@ let state='menu',score=0,time=60,elapsed=0,home=0,longest=0,pikeT=3,breadT=8,spa
 const mama={x:0,y:0,vx:0,vy:0,a:0},chain=[],lost=[],homing=[],pikes=[],hawks=[],obs=[],breads=[],fx=[],rip=[];
 const ptr={down:false,x:0,y:0};
 function reset(){
-  score=0;time=60;elapsed=0;home=0;longest=0;pikeT=4;breadT=10;spawnT=0;stun=0;boost=0;hawkT=14;chatT=2;obsT=0;bumpT=0;
+  score=0;time=60;elapsed=0;home=0;longest=0;pikeT=4;breadT=10;spawnT=0;stun=0;boost=0;hawkT=14;chatT=2;obsT=0;bumpT=0;lastSec=99;
   Object.assign(mama,{x:W/2,y:H/2,vx:0,vy:0,a:-Math.PI/2});
   for(const a of [chain,lost,homing,pikes,hawks,obs,breads,fx,rip])a.length=0;
   for(let i=0;i<6;i++)spawnLost()}
@@ -240,6 +240,8 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 /* ---------- update ---------- */
 function update(dt){
   elapsed+=dt;time-=dt;
+  // countdown beeps: one per second from 10 down to 1, higher for the last 3
+  {const sec=Math.ceil(time);if(sec!==lastSec){if(sec<=10&&sec>0&&sec<lastSec)tick(sec<=3);lastSec=sec}}
   if(time<=0){time=0;return endGame()}
   stun=Math.max(0,stun-dt);boost=Math.max(0,boost-dt);
   // mama
@@ -360,6 +362,9 @@ function block(e,er){let res=null;
     const dx=e.x-cx,dy=e.y-cy,d=hyp(dx,dy)||.01,min=o.r+er;
     if(d<min){const nx=dx/d,ny=dy/d;e.x=cx+nx*min;e.y=cy+ny*min;res={nx,ny}}}
   return res}
+let lastSec=99;
+const tick=hi=>{if(!ac||muted)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=hi?1320:880;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(hi?.28:.2,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+(hi?.16:.1));o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.18)};
 const bonk=()=>{if(!ac||muted)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(90,t+.12);
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.3,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.15);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.17)};
 function drawObs(o,t){
