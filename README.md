@@ -20,11 +20,6 @@ It's a single self-contained file: open `index.html` in a browser. On an iPad, h
 (for example with GitHub Pages) and use Safari's **Share → Add to Home Screen** for a
 full-screen, app-like experience.
 
-## Credits
-
-Duck sounds are trimmed recordings from Wikimedia Commons under CC BY-SA 3.0 — see
-[CREDITS.md](CREDITS.md).
-
 ## Install on an iPad (works offline)
 
 1. Open **https://mrwoot11.github.io/duckling-parade/** in **Safari** on the iPad.
