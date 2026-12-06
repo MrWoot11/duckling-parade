@@ -24,3 +24,12 @@ full-screen, app-like experience.
 
 Duck sounds are trimmed recordings from Wikimedia Commons under CC BY-SA 3.0 — see
 [CREDITS.md](CREDITS.md).
+
+## Install on an iPad (works offline)
+
+1. Open **https://mrwoot11.github.io/duckling-parade/** in **Safari** on the iPad.
+2. Tap the **Share** button, then **Add to Home Screen**, then **Add**.
+3. Launch it from the duck icon on the Home Screen — it runs full screen like an app.
+
+Open it once while online; after that it works without Wi-Fi. When the game is
+updated here, the iPad picks up the new version the next time it opens the game online.

@@ -7,6 +7,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Duck Parade">
 <meta name="theme-color" content="#1f7f99">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>Duckling Parade</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
@@ -402,6 +406,7 @@ let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(state==='play')update(dt);
   else if(state==='menu'){for(const d of lost){d.t+=dt;d.a+=rnd(-1,1)*dt;d.x+=Math.cos(d.a)*15*S*dt;d.y+=Math.sin(d.a)*15*S*dt}clampAll()}
   draw();requestAnimationFrame(loop)}
+if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 resize();reset();Object.assign(mama,{x:W/2,y:H*.62});muteUI();bestLine();requestAnimationFrame(loop);
 }
 </script>
